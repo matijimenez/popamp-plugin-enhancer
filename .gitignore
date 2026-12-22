@@ -1,5 +1,8 @@
 # --- Rust / Cargo ---
-/target/
+target/
+
+# Salidas del banco de medición (se regeneran con tools/analysis/measure.py)
+tools/analysis/out/
 **/*.rs.bk
 *.pdb
 

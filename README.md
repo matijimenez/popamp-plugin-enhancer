@@ -9,7 +9,7 @@ Plugin DSP para [Popamp](https://github.com/popamp) escrito en **Rust** y compil
 | ------------ | ---------------------- |
 | `id`         | `enhancer`             |
 | Nombre       | Audio Enhancer DSP     |
-| Versión      | `0.1.0`                |
+| Versión      | `0.2.0`                |
 | API Popamp   | `1.3`                  |
 | Tipo         | `dsp`                  |
 
@@ -21,28 +21,36 @@ El procesamiento se realiza muestra a muestra sobre frames estéreo intercalados
 
 ```mermaid
 flowchart LR
-    IN([Entrada L/R]) --> LS["1. Low-Shelf<br/>Bass Boost"]
-    LS --> EX["2. Harmonic Exciter<br/>HPF + saturación tanh"]
-    EX --> MS["3. Mid/Side<br/>Stereo Widener"]
-    MS --> PU["4. Punch<br/>envolvente de picos"]
-    PU --> SL["5. Soft Limiter<br/>umbral 0.85"]
+    IN([Entrada L/R]) --> DC["1. Saneamiento +<br/>HPF 10 Hz (DC)"]
+    DC --> LS["2. Low-Shelf RBJ<br/>Bass Boost"]
+    LS --> EX["3. Harmonic Exciter<br/>2× OS (2º+3º arm.)"]
+    EX --> MS["4. Mid/Side<br/>LR4 120 Hz"]
+    MS --> PU["5. Transient Shaper<br/>Punch"]
+    PU --> AG["6. Auto-Gain<br/>LUFS"]
+    AG --> SL["7. True-Peak Limiter<br/>1.5 ms, −1 dBTP"]
     SL --> OUT([Salida L/R])
 ```
 
-### 1. Low-Shelf (Bass Boost)
+### 1. Saneamiento y HPF subsónico (10 Hz)
+Protege la cadena contra muestras `NaN`/`Inf` y elimina componente DC y energía subsónica mediante un filtro paso alto Butterworth de 2.º orden a 10 Hz.
+
+### 2. Low-Shelf (Bass Boost)
 Filtro biquad *low-shelf* (fórmulas RBJ Audio EQ Cookbook) con pendiente `S = 0.75`, ganancia `bass` (dB) y frecuencia de corte `bass_freq` (Hz). Se omite si la ganancia es ≤ 0.01 dB.
 
-### 2. Harmonic Exciter
-Se extrae la banda alta con un biquad *high-pass* (Q = 0.707) a `exciter_freq`; esa banda se satura con `tanh(x · 2.4)` para generar armónicos y se suma a la señal original con una mezcla de `harmonics% × 0.35` (máx. 35 %).
+### 3. Harmonic Exciter (2× Oversampling)
+Extrae la banda alta (`exciter_freq` – 9.5 kHz), aplica **oversampling 2×** con filtro polifásico *half-band* de 15 taps y genera armónicos de 2.º (65 %, carácter cálido) y 3.er orden (35 %, presencia) sin término lineal, minimizando el *aliasing* inarmónico y sin alterar la respuesta lineal a bajo nivel.
 
-### 3. Mid/Side Stereo Widener
-Codificación M/S: `M = (L+R)/2`, `S = (L−R)/2 · width%/100`, y decodificación `L = M+S`, `R = M−S`. 100 % = neutro, < 100 % estrecha (0 % = mono), > 100 % ensancha (hasta 150 %).
+### 4. Mid/Side Stereo Widener (graves protegidos en mono)
+Divide el canal Side con un crossover **Linkwitz-Riley de 4.º orden a 120 Hz**. Al ensanchar (`width > 100 %`), solo amplía las frecuencias por encima de 120 Hz para mantener los sub-graves centrados y compatibles con mono. Al estrechar (`width < 100 %`), estrecha todo el espectro hasta mono en 0 %.
 
-### 4. Punch & 5. Soft Limiter
-- **Punch / Compresión:** un seguidor de envolvente de picos (ataque 5 ms, release 80 ms) controla una ganancia `1 + drive% × 0.35 × (1 − env)`: realza el material de menor nivel y los ataques sin empujar los picos ya altos (máx. +35 %).
-- **Soft Limiter:** siempre activo a la salida. Lineal hasta `|x| = 0.85`; por encima comprime suavemente con `tanh` hacia 1.0, evitando el *clipping* digital.
+### 5. Transient Shaper (Punch)
+Doble seguidor de envolvente (rápido 2/25 ms vs. lento 35/150 ms) con zona muerta para no modular notas sostenidas. Realza únicamente los ataques y transitorios proporcionalmente a `drive`.
 
-Los coeficientes de los biquads se recalculan solo cuando cambian la frecuencia de muestreo o los parámetros relevantes, y los estados de filtro incluyen protección contra *denormals*. La función `reset` reinicia filtros y envolvente al cambiar el formato de audio.
+### 6. Compensación automática de sonoridad y 7. Limitador True-Peak
+- **Auto-Gain:** compensación analítica del *low-shelf* para mantener ΔLUFS cercano a 0 dB y evitar el sesgo de volumen al comparar con bypass.
+- **Limitador True-Peak:** *lookahead* de 1.5 ms con detección inter-muestra 4× (spline Catmull-Rom), ataque rápido, *release* suave de 60 ms y techo en **−1.0 dBTP**, eliminando *overs* inter-muestra y distorsión por intermodulación.
+
+Todos los parámetros escalares se suavizan (15 ms) para evitar *zipper noise*, los estados de filtro incluyen protección contra *denormals* y la función `reset` reinicia toda la cadena al cambiar el formato de audio.
 
 ---
 

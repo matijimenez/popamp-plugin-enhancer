@@ -1,0 +1,16 @@
+[package]
+name = "enhancer-analyzer"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Harness nativo: procesa audio f32 estéreo crudo con el mismo núcleo DSP del plugin."
+
+# Crate independiente (no forma parte del build WASM del plugin).
+[workspace]
+
+[[bin]]
+name = "enhancer-analyzer"
+path = "main.rs"
+
+[profile.release]
+debug = false
