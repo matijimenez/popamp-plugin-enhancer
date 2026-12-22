@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-release:
+    name: Build WASM & publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build (release, wasm32-unknown-unknown)
+        run: cargo build --release --locked --target wasm32-unknown-unknown
+
+      - name: Prepare artifacts
+        run: |
+          mkdir -p dist
+          cp target/wasm32-unknown-unknown/release/popamp_plugin_enhancer.wasm dist/plugin.wasm
+          cp plugin.toml dist/plugin.toml
+          ls -lh dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Audio Enhancer DSP ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/plugin.wasm
+            dist/plugin.toml

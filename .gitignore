@@ -1,0 +1,23 @@
+# --- Rust / Cargo ---
+/target/
+**/*.rs.bk
+*.pdb
+
+# Cargo.lock SE VERSIONA (crate cdylib / binario distribuible: builds reproducibles)
+!Cargo.lock
+
+# --- WebAssembly ---
+# Binarios .wasm sueltos (se distribuyen vía GitHub Releases, no en el repo)
+*.wasm
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# --- Editores / IDEs ---
+.idea/
+.vscode/
+*.swp
+*~

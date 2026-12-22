@@ -1,0 +1,67 @@
+id = "enhancer"
+name = "Audio Enhancer DSP"
+version = "0.1.0"
+api = "1.3"
+kind = "dsp"
+description = "Realce psicoacústico de graves, brillo armónico, amplitud estéreo y limitador."
+
+[[setting]]
+key = "enabled"
+label = "Activar procesamiento"
+type = "bool"
+default = "true"
+
+[[setting]]
+key = "preset"
+label = "Perfil"
+type = "choice"
+options = ["Manual", "Suave", "Rock / Metal", "Acústico"]
+default = "Manual"
+
+[[setting]]
+key = "bass"
+label = "Bass Boost (dB)"
+type = "number"
+min = 0.0
+max = 12.0
+default = "3.0"
+
+[[setting]]
+key = "bass_freq"
+label = "Bass Freq (Hz)"
+type = "number"
+min = 40.0
+max = 180.0
+default = "85.0"
+
+[[setting]]
+key = "harmonics"
+label = "Harmonic Exciter (%)"
+type = "number"
+min = 0.0
+max = 100.0
+default = "25.0"
+
+[[setting]]
+key = "exciter_freq"
+label = "Exciter Freq (Hz)"
+type = "number"
+min = 2000.0
+max = 10000.0
+default = "3500.0"
+
+[[setting]]
+key = "width"
+label = "Stereo Width (%)"
+type = "number"
+min = 0.0
+max = 150.0
+default = "110.0"
+
+[[setting]]
+key = "drive"
+label = "Punch / Compresión (%)"
+type = "number"
+min = 0.0
+max = 100.0
+default = "20.0"
